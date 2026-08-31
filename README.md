@@ -1,9 +1,12 @@
 # Proxmox Client
 
-A Proxmox VM client as an Omarchy **bar panel widget**: click the **PVE**
-bar button and a panel opens that either shows the **login form** (no saved
-credentials) or the **VM list** (authenticated). Active (running) VMs are
-sorted first; SPICE consoles open with `remote-viewer`.
+![Proxmox Client preview](preview.png)
+
+A Proxmox VM client as an Omarchy **bar panel widget**: click the
+**Proxmox** button (server glyph) in the bar and a panel opens that either
+shows the **login form** (no saved credentials) or the **VM list**
+(authenticated). Active (running) VMs are sorted first; SPICE consoles
+open with `remote-viewer`.
 
 - **Auth**: API token (`user@pve!tokenid=secret`) or username + password
   (`root@pam`). Saved in `~/.config/omarchy/proxmox-client.json` (mode 600);
@@ -15,7 +18,7 @@ sorted first; SPICE consoles open with `remote-viewer`.
 ## Install
 
 ```sh
-omarchy plugin add https://github.com/<you>/proxmox-client.git --enable
+omarchy plugin add https://github.com/mjtiempo/omarchy-proxmox-client.git --enable
 ```
 
 Or copy this folder to `~/.config/omarchy/plugins/<id>/` (no symlinks), then:
@@ -82,20 +85,6 @@ trust it.
 | File | Purpose |
 |------|---------|
 | `manifest.json` | Plugin contract: bar-widget, default right section |
-| `BarWidget.qml` | PVE bar button + panel lifecycle forwarding + IPC target |
+| `BarWidget.qml` | Proxmox bar button + panel lifecycle forwarding + IPC target |
 | `Panel.qml` | The panel: auth gate (login ↔ VM list), API client, SPICE/start/stop |
 | `Model.js` | Pure-JS helpers (normalizeHost, active-first sort, .vv builder, base64) |
-
-## Publishing
-
-Before publishing, rename the id to a globally unique namespaced id
-(e.g. `io.github.<you>.proxmox-client`) in `manifest.json`, `BarWidget.qml`
-(`moduleName`), and `Panel.qml` (`moduleName`, `ipcTarget`), then validate:
-
-```sh
-omarchy plugin validate ./proxmox-client
-qmllint -I "$OMARCHY_PATH/shell" BarWidget.qml Panel.qml Model.js
-```
-
-Then push to a public GitHub repo with a `manifest.json` at the root and
-submit at https://plugins.omarchy.org.
