@@ -77,7 +77,7 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "PVE"
+    text: "\uF233" // nf-fa-server: no official Proxmox glyph exists
     tooltipText: "Proxmox Client — click to open the VM panel"
     onPressed: function(buttonCode) {
       if (buttonCode === Qt.LeftButton) root.togglePanel()

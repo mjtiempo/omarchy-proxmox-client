@@ -38,7 +38,8 @@ Omarchy settings, shell.json, or Hyprland configuration.
 
 ## Use
 
-1. Click the **PVE** button in the bar (right section by default).
+1. Click the **Proxmox** button (server icon glyph) in the bar
+   (right section by default) — hover shows "Proxmox Client".
 2. First run: enter the server (`pve.example.com` or `https://host:8006`),
    choose **API Token** or **User + Password**, press **Connect** — the
    panel switches to the VM list.
