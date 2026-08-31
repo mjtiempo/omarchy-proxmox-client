@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.mjtiempo.proxmox-client",
+  "name": "Proxmox Client",
+  "version": "0.3.6",
+  "author": "Mark Tiempo",
+  "license": "MIT",
+  "description": "Proxmox VM client in a bar panel: authenticate, browse VMs (active first), open SPICE consoles.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Proxmox Client",
+    "description": "PVE: click for the VM console panel",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
