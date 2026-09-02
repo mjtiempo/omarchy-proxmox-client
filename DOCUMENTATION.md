@@ -1,6 +1,6 @@
 # Proxmox Client — Documentation
 
-**Date:** 2026-08-31 · **Version:** 0.3.6 · **Plugin ID:** `io.github.mjtiempo.proxmox-client`
+**Date:** 2026-09-03 · **Version:** 0.4.0 · **Plugin ID:** `io.github.mjtiempo.proxmox-client`
 
 ---
 
@@ -16,6 +16,31 @@
 | Verified live | Auth-gate ✅ (login form with no creds) · VM list ✅ (27 VMs, active-first) · SPICE → `remote-viewer` ✅ (earlier v0.2.x; same code path in v0.3.0) · Start/Stop ✅ (POST verified against live server) |
 | Not yet verified | API-token auth end-to-end in the UI (token header verified against live API by curl) · marketplace submission |
 | Known env quirk | Cluster advertises spice proxy `pve.cluster.example:3128`, which does **not** resolve from this machine — compensated via the SPICE proxy host override (`pve.example.com`) |
+
+### 0.4.0 — security hardening (maintainer review feedback)
+
+- **Verified TLS by default**: `curl -k` removed from the default path.
+  New **CA certificate path** field pins a PEM (e.g. the cluster CA) via
+  `--cacert`; system-trusted certs (and system CA stores) verify out of the
+  box. Plain `http://` and unverified TLS require the explicit **Insecure**
+  toggle, which shows a persistent warning. `curl -q` ignores any user
+  curlrc.
+- **Secrets off the command line**: tokens, cookies, CSRF values, and form
+  bodies are written to a 0600 curl `--config` file inside a `mktemp -d`
+  private dir, handed over via the process **environment** (never argv);
+  the config is removed after every request. The `.vv` payload travels the
+  same way (no base64 secrets in argv).
+- **Atomic private config writes**: `umask 077` + `mktemp` + `mv` replaces
+  the write-then-chmod pattern.
+- **Bounds**: `--max-filesize` (8 MiB), a 4 MB response guard, 500-row
+  cap, and truncated/whitespace-flattened remote strings (`safeText`).
+- **SPICE `.vv` hardening**: real newlines inside server values are
+  flattened to the literal `\n` form (blocks KeyFile directive injection);
+  proxy host overrides accept only plain hostnames; the `.vv` is written
+  to a 0700 `mktemp -d` runtime dir (no /tmp predictability) and cleaned
+  up.
+- **Plain-text rendering** (`textFormat: Text.PlainText`) on every control
+  that renders remote data.
 
 ### 0.3.6 — SPICE button only on display-capable VMs
 

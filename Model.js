@@ -29,6 +29,14 @@ function sortVms(a, b) {
   return (a.vmid || 0) - (b.vmid || 0);
 }
 
+// Trim + truncate remote strings before they reach the UI/model.
+function safeText(v, max) {
+  var s = String(v == null ? "" : v);
+  s = s.replace(/[\r\n\t]+/g, " ").trim();
+  if (s.length > max) s = s.slice(0, max);
+  return s;
+}
+
 function statusLabel(status) {
   if (status === "running") return "Running";
   if (status === "stopped") return "Stopped";
@@ -92,7 +100,13 @@ function vvFromSpiceResponse(d) {
   for (var i = 0; i < keys.length; i++) {
     var k = keys[i];
     var v = d[k];
-    if (v !== undefined && v !== null && String(v) !== "") lines.push(k + "=" + v);
+    if (v !== undefined && v !== null && String(v) !== "") {
+      // KeyFile directive injection: a real newline inside a value would
+      // start a new key=value line. Flatten real line breaks to the literal
+      // backslash-n form virt-viewer already decodes (the ca keeps its own
+      // literal backslash-n sequences untouched).
+      lines.push(k + "=" + String(v).replace(/[\r\n]+/g, "\\n").trim());
+    }
   }
   return lines.join("\n") + "\n";
 }
@@ -109,6 +123,7 @@ function hostFromUrl(url) {
 function overrideProxyHost(vvText, host) {
   var h = String(host || "").trim();
   if (!h) return vvText;
+  if (!/^[A-Za-z0-9._-]{1,253}$/.test(h)) return vvText;
   var out = String(vvText).replace(
     /^(proxy=http:\/\/)[^:/]+((?::\d+)?)/m,
     function(match, prefix, port) { return prefix + h + port; }

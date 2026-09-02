@@ -33,6 +33,8 @@ Panel {
   property string authMode: "token" // "token" | "password"
   property string ticket: ""
   property string csrf: ""
+  property string caFile: ""
+  property bool insecure: false
 
   // ---- vm state ----
   property var vmsCache: []
@@ -82,7 +84,9 @@ Panel {
       token: root.authMode === "token" ? tokenField.text.trim() : "",
       username: userField.text.trim(),
       password: passField.text,
-      proxyHost: proxyHostField.text.trim()
+      proxyHost: proxyHostField.text.trim(),
+      caFile: caFileField.text.trim(),
+      insecure: root.insecure
     }
     var json = JSON.stringify(cfg, null, 2)
     configProc.command = ["bash", "-c",
@@ -120,6 +124,8 @@ Panel {
       userField.text = cfg.username || ""
       passField.text = cfg.password || ""
       proxyHostField.text = cfg.proxyHost || ""
+      caFileField.text = cfg.caFile || ""
+      root.insecure = cfg.insecure === true
       if (serverField.text) Qt.callLater(root.connect)
     }
   }
@@ -180,7 +186,11 @@ Panel {
       var job = root.apiCurrent
       root.apiCurrent = null
       root.apiBusy = false
-      if (job && job.cb) job.cb(code, apiOut.text || "", apiErr.text || "")
+      if (job && job.cb) {
+        var out = apiOut.text || ""
+        if (out.length > 4000000) job.cb(1, "", "response too large")
+        else job.cb(code, out, apiErr.text || "")
+      }
       root.pumpApi()
     }
   }
@@ -192,6 +202,10 @@ Panel {
     root.apiBase = Proxmox.normalizeHost(serverField.text)
     if (!root.apiBase) {
       root.statusText = "Enter the Proxmox server URL (e.g. pve.local:8006)."
+      return
+    }
+    if (root.apiBase.indexOf("http://") === 0 && !root.insecure) {
+      root.statusText = "Plain HTTP is disabled. Enable \"Insecure (skip TLS verification)\" or use https."
       return
     }
     root.busy = true
@@ -318,12 +332,15 @@ Panel {
       var r = raw[i]
       var type = r.type === "lxc" ? "lxc" : "qemu"
       rows.push({
-        vmId: String(r.vmid), vmid: r.vmid, name: r.name || ("VM " + r.vmid),
-        node: r.node || "", status: r.status || "unknown", type: type,
-        template: !!r.template, spice: false
+        vmId: String(r.vmid), vmid: r.vmid,
+        name: Proxmox.safeText(r.name || ("VM " + r.vmid), 128),
+        node: Proxmox.safeText(r.node || "", 64),
+        status: Proxmox.safeText(r.status || "unknown", 32),
+        type: type, template: !!r.template, spice: false
       })
     }
     // Active (running) VMs first, then by name.
+    if (rows.length > 500) rows = rows.slice(0, 500)
     rows.sort(Proxmox.sortVms)
     root.vmsCache = rows
     root.vmCount = rows.length
@@ -472,14 +489,16 @@ Panel {
   }
 
   function writeVv(vvText) {
-    var b64 = Proxmox.base64Encode(vvText)
     root.statusText = "Opening SPICE console…"
+    spawnProc.environment = ({ "PVE_VV": Proxmox.base64Encode(vvText) })
     spawnProc.command = ["bash", "-c",
-      "f=${XDG_RUNTIME_DIR:-/tmp}/omarchy-proxmox-$$.vv; " +
-      "printf %s \"$1\" | base64 -d > \"$f\" || exit 1; " +
-      "if ! command -v remote-viewer >/dev/null 2>&1; then echo missing; exit 2; fi; " +
-      "setsid remote-viewer \"$f\" >/dev/null 2>&1 &",
-      "bash", b64]
+      "umask 077; d=$(mktemp -d \"${XDG_RUNTIME_DIR:-/tmp}/.pve-spice.XXXXXX\") || exit 1; " +
+      "printf '%s' \"$PVE_VV\" | base64 -d > \"$d/console.vv\" || { rm -rf \"$d\"; exit 1; } " +
+      "chmod 600 \"$d/console.vv\"; " +
+      "if ! command -v remote-viewer >/dev/null 2>&1; then echo missing; rm -rf \"$d\"; exit 2; fi; " +
+      "setsid remote-viewer \"$d/console.vv\" >/dev/null 2>&1 & " +
+      "sleep 2; rm -rf \"$d\"",
+      "bash"]
     spawnProc.running = true
   }
 
@@ -492,7 +511,7 @@ Panel {
       if (code === 0) root.statusText = root.spiceProxyNote
         ? root.spiceProxyNote
         : "SPICE console opened with remote-viewer."
-      else if (code === 2) root.statusText = "remote-viewer is not installed. Install it: omarchy pkg add virt-viewer"
+      else if (code === 2) root.statusText = "remote-viewer is not installed. Install virt-viewer to open SPICE consoles."
       else root.statusText = "Failed to launch remote-viewer (exit " + code + ")."
     }
   }
@@ -703,6 +722,43 @@ Panel {
         }
 
         TextField {
+          id: caFileField
+          width: parent.width
+          foreground: root.foreground
+          font.family: root.fontFamily
+          placeholderText: "CA certificate path (PEM, optional)"
+        }
+
+        Row {
+          width: parent.width
+          spacing: Style.spacing.controlGap
+
+          ToggleSwitch {
+            id: insecureSwitch
+            checked: root.insecure
+            onToggled: root.insecure = checked
+          }
+
+          Text {
+            text: "Insecure (skip TLS verification)"
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            anchors.verticalCenter: parent.verticalCenter
+          }
+        }
+
+        Text {
+          visible: root.insecure
+          width: parent.width
+          text: "Warning: TLS verification disabled — credentials and VM actions can be intercepted."
+          color: "#fbbf24"
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          wrapMode: Text.WordWrap
+        }
+
+        TextField {
           id: proxyHostField
           width: parent.width
           foreground: root.foreground
@@ -790,6 +846,7 @@ Panel {
               }
               width: vmList.width * 0.10
               text: vmid
+              textFormat: Text.PlainText
               color: Qt.darker(root.foreground, 1.35)
               font.family: root.fontFamily
               font.pixelSize: Style.font.bodySmall
@@ -813,6 +870,7 @@ Panel {
                 text: rowRect.rowBusy
                   ? (root.busyOp === "starting" ? "Starting" : "Stopping")
                   : Proxmox.statusLabel(rowRect.status)
+                textFormat: Text.PlainText
                 color: rowRect.rowBusy ? "#fbbf24"
                      : running ? "#4ade80"
                      : status === "stopped" ? "#cbd5e1"

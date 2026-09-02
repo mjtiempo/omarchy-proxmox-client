@@ -31,7 +31,7 @@ omarchy plugin enable io.github.mjtiempo.proxmox-client
 ## Requirements
 
 - Omarchy Quattro (the plugin is a Quickshell/omarchy-shell bar widget)
-- `virt-viewer` for SPICE consoles (`omarchy pkg add virt-viewer`)
+- `virt-viewer` for SPICE consoles (install it; required for SPICE)
 - A Proxmox user or API token with at least `PVEAuditor` + `VM.Console` +
   `VM.PowerMgmt` (or `PVEVMUser` on `/`)
 
@@ -73,9 +73,13 @@ omarchy plugin remove io.github.mjtiempo.proxmox-client
 
 ## Security model
 
-The plugin talks to the Proxmox API over HTTPS and skips certificate
-verification (`curl -k`) — self-signed certificates are the norm for PVE
-installations. Credentials are stored unencrypted (mode 600) in
+The plugin talks to the Proxmox API over HTTPS with **TLS verification
+enabled** by default. Self-signed PVE installations can pin the server
+certificate: download the cluster CA (e.g. the `.pem` from your PVE
+install/web UI) and put its path in the **CA certificate path** field —
+verification then succeeds against that pinned CA. Plain HTTP and
+unverified TLS require the explicit **Insecure** toggle, which shows a
+permanent warning. Credentials are stored unencrypted (mode 600) in
 `~/.config/omarchy/proxmox-client.json`; **Logout** in the panel wipes them.
 Plugins run unsandboxed inside `omarchy-shell` — review the code before you
 trust it.
