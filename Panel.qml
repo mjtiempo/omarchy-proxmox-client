@@ -71,6 +71,7 @@ Panel {
     root.controller.show()
   }
 
+
   // close()/toggle()/closeForPopoutSwitch() come from the Panel base.
 
   // ---------------------------------------------------------------- config
@@ -495,7 +496,7 @@ Panel {
       "umask 077; d=$(mktemp -d \"${XDG_RUNTIME_DIR:-/tmp}/.pve-spice.XXXXXX\") || exit 1; " +
       "printf '%s' \"$PVE_VV\" | base64 -d > \"$d/console.vv\" || { rm -rf \"$d\"; exit 1; } " +
       "chmod 600 \"$d/console.vv\"; " +
-      "if ! command -v remote-viewer >/dev/null 2>&1; then echo missing; rm -rf \"$d\"; exit 2; fi; " +
+      "if ! command -v remote-viewer >/dev/null 2>&1; then echo missing; echo RV_ENV_P=$PATH RV_WHICH=$(command -v remote-viewer) >> \"$d/k\"; rm -rf \"$d\"; exit 2; fi; " +
       "setsid remote-viewer \"$d/console.vv\" >/dev/null 2>&1 & " +
       "find \"${XDG_RUNTIME_DIR:-/tmp}\" -maxdepth 1 -name '.pve-spice.*' -mmin +60 -exec rm -rf {} + 2>/dev/null; true",
       "bash"]

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.mjtiempo.proxmox-client",
   "name": "Proxmox Client",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "author": "Mark Tiempo",
   "license": "MIT",
   "description": "Proxmox VM client in a bar panel: authenticate, browse VMs (active first), open SPICE consoles.",
