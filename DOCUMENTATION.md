@@ -1,6 +1,6 @@
 # Proxmox Client — Documentation
 
-**Date:** 2026-09-03 · **Version:** 0.4.0 · **Plugin ID:** `io.github.mjtiempo.proxmox-client`
+**Date:** 2026-09-03 · **Version:** 0.4.1 · **Plugin ID:** `io.github.mjtiempo.proxmox-client`
 
 ---
 
@@ -16,6 +16,14 @@
 | Verified live | Auth-gate ✅ (login form with no creds) · VM list ✅ (27 VMs, active-first) · SPICE → `remote-viewer` ✅ (earlier v0.2.x; same code path in v0.3.0) · Start/Stop ✅ (POST verified against live server) |
 | Not yet verified | API-token auth end-to-end in the UI (token header verified against live API by curl) · marketplace submission |
 | Known env quirk | Cluster advertises spice proxy `pve.cluster.example:3128`, which does **not** resolve from this machine — compensated via the SPICE proxy host override (`pve.example.com`) |
+
+### 0.4.1 — SPICE cleanup race fix
+
+- The `.vv` file was removed by the plugin 2 s after launch, racing
+  remote-viewer's startup read (slow GTK/DBus init under load → "Unable to
+  connect to the graphic server"). The viewer already deletes the `.vv`
+  itself (`delete-this-file=1`); the plugin no longer deletes anything.
+  Stale private dirs are swept on the next launch (`find -mmin +60`).
 
 ### 0.4.0 — security hardening (maintainer review feedback)
 

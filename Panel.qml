@@ -497,7 +497,7 @@ Panel {
       "chmod 600 \"$d/console.vv\"; " +
       "if ! command -v remote-viewer >/dev/null 2>&1; then echo missing; rm -rf \"$d\"; exit 2; fi; " +
       "setsid remote-viewer \"$d/console.vv\" >/dev/null 2>&1 & " +
-      "sleep 2; rm -rf \"$d\"",
+      "find \"${XDG_RUNTIME_DIR:-/tmp}\" -maxdepth 1 -name '.pve-spice.*' -mmin +60 -exec rm -rf {} + 2>/dev/null; true",
       "bash"]
     spawnProc.running = true
   }
