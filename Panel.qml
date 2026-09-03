@@ -72,6 +72,7 @@ Panel {
   }
 
 
+
   // close()/toggle()/closeForPopoutSwitch() come from the Panel base.
 
   // ---------------------------------------------------------------- config
@@ -494,7 +495,7 @@ Panel {
     spawnProc.environment = ({ "PVE_VV": Proxmox.base64Encode(vvText) })
     spawnProc.command = ["bash", "-c",
       "umask 077; d=$(mktemp -d \"${XDG_RUNTIME_DIR:-/tmp}/.pve-spice.XXXXXX\") || exit 1; " +
-      "printf '%s' \"$PVE_VV\" | base64 -d > \"$d/console.vv\" || { rm -rf \"$d\"; exit 1; } " +
+      "printf '%s' \"$PVE_VV\" | base64 -d > \"$d/console.vv\" || { rm -rf \"$d\"; exit 1; }; " +
       "chmod 600 \"$d/console.vv\"; " +
       "rv=$(command -v remote-viewer 2>/dev/null) || rv=''; " +
       "if [ -z \"$rv\" ]; then for p in /usr/bin/remote-viewer /usr/local/bin/remote-viewer /bin/remote-viewer; do [ -x \"$p\" ] && { rv=$p; break; }; done; fi; " +
