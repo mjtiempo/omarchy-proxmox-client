@@ -496,8 +496,10 @@ Panel {
       "umask 077; d=$(mktemp -d \"${XDG_RUNTIME_DIR:-/tmp}/.pve-spice.XXXXXX\") || exit 1; " +
       "printf '%s' \"$PVE_VV\" | base64 -d > \"$d/console.vv\" || { rm -rf \"$d\"; exit 1; } " +
       "chmod 600 \"$d/console.vv\"; " +
-      "if ! command -v remote-viewer >/dev/null 2>&1; then echo missing; echo RV_ENV_P=$PATH RV_WHICH=$(command -v remote-viewer) >> \"$d/k\"; rm -rf \"$d\"; exit 2; fi; " +
-      "setsid remote-viewer \"$d/console.vv\" >/dev/null 2>&1 & " +
+      "rv=$(command -v remote-viewer 2>/dev/null) || rv=''; " +
+      "if [ -z \"$rv\" ]; then for p in /usr/bin/remote-viewer /usr/local/bin/remote-viewer /bin/remote-viewer; do [ -x \"$p\" ] && { rv=$p; break; }; done; fi; " +
+      "if [ -z \"$rv\" ]; then echo \"missing; PATH=$PATH\" >&2; rm -rf \"$d\"; exit 2; fi; " +
+      "setsid \"$rv\" \"$d/console.vv\" >/dev/null 2>&1 & " +
       "find \"${XDG_RUNTIME_DIR:-/tmp}\" -maxdepth 1 -name '.pve-spice.*' -mmin +60 -exec rm -rf {} + 2>/dev/null; true",
       "bash"]
     spawnProc.running = true
