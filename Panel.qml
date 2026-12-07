@@ -153,7 +153,11 @@ Panel {
     root.apiCurrent = job
     var auth = job.opts.auth || (root.connected ? (root.authMode === "token" ? "token" : "cookie") : "none")
     root.apiBusy = true
-    var args = ["curl", "-sk", "--max-time", "25", "-H", "Accept: application/json"]
+    // -w: append the HTTP status as a trailing line. curl exits 0 for a 401,
+    // so without it an API error is indistinguishable from a success.
+    // -S: keep curl's own error text (host/port/TLS failures) on stderr.
+    // ponytail: -k is always on — the CA field / Insecure toggle are not wired in yet.
+    var args = ["curl", "-sSk", "--max-time", "25", "-H", "Accept: application/json", "-w", "\n%{http_code}"]
     if (auth === "token" && tokenField.text.trim()) {
       args.push("-H", "Authorization: PVEAPIToken=" + tokenField.text.trim())
     } else if (auth === "cookie" && root.ticket) {
@@ -172,6 +176,9 @@ Panel {
   }
 
   function failFrom(resp, code, errOut) {
+    var apiMsg = resp && resp.message ? String(resp.message).trim() : ""
+    if (apiMsg) return apiMsg
+    if (code === 401 || code === 403) return "Authentication failed (HTTP " + code + ") — check the token/credentials."
     if (code !== 0) return "request failed (" + code + "): " + (errOut || "").trim()
     if (!resp) return "server did not return valid JSON"
     if (resp.data === undefined) {
@@ -194,6 +201,10 @@ Panel {
       root.apiBusy = false
       if (job && job.cb) {
         var out = apiOut.text || ""
+        // Split curl's trailing status line off; keep the body for parseApi.
+        var split = Proxmox.splitHttpStatus(out)
+        out = split.body
+        if (code === 0 && split.status >= 400) code = split.status
         if (out.length > 4000000) job.cb(1, "", "response too large")
         else job.cb(code, out, apiErr.text || "")
       }
@@ -233,7 +244,7 @@ Panel {
         root.statusText = "PVE " + resp.data.version + " · " + root.vmCount + " VMs"
         root.saveConfig()
         root.refresh()
-      }, { auth: "none" })
+      }, { auth: "token" })
     } else {
       var u = userField.text.trim()
       var p = passField.text

@@ -85,6 +85,16 @@ function parseApi(out) {
   }
 }
 
+// curl runs with `-w "\n%{http_code}"`, so collected stdout ends with the
+// HTTP status on its own line. Split it off. (curl exits 0 for a 401, so
+// without this an API error looks like a success.)
+function splitHttpStatus(out) {
+  var s = String(out == null ? "" : out);
+  var m = s.match(/\n(\d{3})\s*$/);
+  if (!m) return { body: s, status: 0 };
+  return { body: s.slice(0, m.index), status: parseInt(m[1], 10) };
+}
+
 // Build a virt-viewer .vv file from a PVE >= 8.0 `spiceproxy` response.
 // The response IS the complete console descriptor, and the format matches
 // what the PVE web UI writes: one [virt-viewer] section, values verbatim,
@@ -126,7 +136,7 @@ function overrideProxyHost(vvText, host) {
   if (!/^[A-Za-z0-9._-]{1,253}$/.test(h)) return vvText;
   var out = String(vvText).replace(
     /^(proxy=http:\/\/)[^:/]+((?::\d+)?)/m,
-    function(match, prefix, port) { return prefix + h + port; }
+    (match, prefix, port) => prefix + h + port
   );
   return out;
 }
