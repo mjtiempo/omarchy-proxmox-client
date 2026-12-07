@@ -229,8 +229,13 @@ PVE 8+ rejects the `password=` parameter and issues consoles without one.
 ### Theme integration
 
 All colors/spacing come from `qs.Commons` (`Color.popups.*`,
-`Border.localOrSurfaceSpec`, `Style.space/spacing/font`, `bar.barForeground`),
+`Border.localOrSurfaceSpec`, `Style.space/spacing/font`, `bar.foreground`),
 so the panel restyles itself with the active Omarchy theme.
+
+Text color comes from `bar.foreground` — the theme's bar text — not
+`bar.barForeground`. The latter is the wallpaper-contrast color the bar picks
+for text painted on a clear bar, so on a light wallpaper it is near-background
+(dark) and panel text bound to it disappears into the dark popup card.
 
 ---
 

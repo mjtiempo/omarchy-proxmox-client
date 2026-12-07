@@ -62,7 +62,10 @@ BarWidget {
     }
   }
 
-  IpcHandler {
+  // ShellIpc, not a bare IpcHandler: the shell builds one copy of this widget
+  // per monitor, and only the first live handler for a target may answer.
+  // IpcRegistry does that arbitration; a bare handler logs a duplicate warning.
+  ShellIpc {
     target: root.moduleName
 
     function open() { root.open() }

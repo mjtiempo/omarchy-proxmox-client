@@ -19,7 +19,11 @@ Panel {
 
   // ---- surface tokens (popup surface, per PopupCard conventions) ----
   property color background: Color.popups.background
-  property color foreground: bar ? bar.barForeground : Color.popups.text
+  // bar.foreground (the theme's bar text), not bar.barForeground: the latter
+  // is the wallpaper-contrast color picked for text painted *on* a clear bar.
+  // Over a light wallpaper it lands near-background, and this panel — a dark
+  // card — draws its text in it, invisibly.
+  property color foreground: bar ? bar.foreground : Color.popups.text
   property color border: Color.popups.border
   property var borderSpec: Border.localOrSurfaceSpec("popups", "border", border, Color.popups.border, Math.max(1, Style.space(2)))
   property string fontFamily: bar ? bar.fontFamily : Style.font.menuFamily
